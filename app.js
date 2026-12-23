@@ -34,11 +34,11 @@ const conflict=j=>jobs().find(o=>locked(o)&&overlap(o,j))
 const fits=j=>{let w=s.windows[j.d];return w&&j.b-j.walk>=w[0]&&j.e+j.walk<=w[1]}
 const save=()=>localStorage.setItem(key,JSON.stringify(s))
 let timer
-function toast(msg){clearTimeout(timer);let t=$('#toast');t.textContent=msg;t.classList.add('show');timer=setTimeout(()=>t.classList.remove('show'),2600)}
+function toast(msg){clearTimeout(timer);let t=$('#toast');(dialog.open?dialog:document.body).append(t);t.textContent=msg;t.classList.add('show');timer=setTimeout(()=>t.classList.remove('show'),2600)}
 const dialog=$('dialog')
-function hide(){dialog.close()}
+function hide(){if($('#toast'))document.body.append($('#toast'));dialog.close()}
 function modal(title,body,wide=false){
- dialog.className=wide?'wide':'';dialog.innerHTML=`<div class="mh row"><h2>${title}</h2>${btn(icon('X',21),'hide()','round','关闭')}</div><div class="mb">${body}</div>`
+ if($('#toast'))document.body.append($('#toast'));dialog.className=wide?'wide':'';dialog.innerHTML=`<div class="mh row"><h2>${title}</h2>${btn(icon('X',21),'hide()','round','关闭')}</div><div class="mb">${body}</div>`
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
 dialog.onclick=e=>{if(e.target===dialog){let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()}}
@@ -51,16 +51,16 @@ function render(){
  $('header').innerHTML=`<div class="wrap bar">${btn(logo+'周末搭班','go(0)','logo')}<nav>${(page===3?['商家工作台']:nav).map((x,i)=>btn(x+(i===1&&jobs().some(active)?'<i></i>':''),'go('+(page===3?3:i)+')',page===i||page===3?'current':'')).join('')}</nav>
  <div class="tools">${btn(icon(page===3?'UserRound':'Store')+(page===3?'学生端':'商家端')+icon('ArrowLeftRight',14),page===3?'go(0)':'go(3)','role')}${btn(icon('Bell',21)+(s.notes.length>s.read?'<i></i>':''),'messages()','bell','消息')}${btn(esc(s.name.slice(-1)),'profile()','avatar','个人设置')}</div></div>`
  $('main').innerHTML=page===0?home():page===3?merchant():mine();if(page===0)results()
- $('footer').innerHTML=`<div class="wrap row"><small>周末搭班 · 大学城体验版　商户与班次均为模拟，仅保存在本机</small><div>${btn('使用说明','guide()')}${btn('重置体验','resetAsk()')}</div></div>`
+ $('footer').innerHTML=`<div class="wrap row"><small>周末搭班 · 大学城体验版　商户与班次均为模拟，仅保存在本机</small><div>${btn('平台试算','ops()')}${btn('使用说明','guide()')}${btn('重置体验','resetAsk()')}</div></div>`
 }
 const windowText=()=>s.windows.map((w,i)=>w?day[i]+' '+time(w[0])+'–'+time(w[1]):'').filter(Boolean).join(' / ')
 function home(){
  return `<section class="hero"><div class="eyebrow">${icon('MapPin',17)}大学城 · 东校区 <em></em> ${dates[0]} — ${dates[1]}</div>
- <h1>这个周末，想赚多少？</h1>
+ <h1><span>这个周末，</span>想赚多少？</h1>
  <div class="planbar">${btn('目标 <strong>¥ '+s.goal+'</strong>'+icon('Pencil',15),'prefs()','money')}${btn(icon('CalendarDays')+ (s.windows.every(Boolean)?'周六、周日':s.windows[0]?'周六':'周日')+icon('ChevronDown',15),'prefs()','dates')}${btn('帮我排班 '+icon('ArrowRight',19),'plans()','dark')}</div></section>
  <div class="listhead row"><h2>附近的班次 <small id="count"></small></h2><label class="search">${icon('Search')}<input placeholder="搜索岗位、店名或地点" aria-label="搜索" value="${esc(query)}" oninput="query=this.value;results()"></label></div>
  <div class="row filters"><div id="tabs"></div><div class="sort">${icon('ArrowUpDown',16)}<select aria-label="排序" onchange="sort=+this.value;results()">${['综合排序','时薪最高','路程最短','总收入最高','最早开班'].map((v,i)=>`<option value="${i}" ${sort===i?'selected':''}>${v}</option>`).join('')}</select>${btn(icon('SlidersHorizontal',17)+'筛选'+(maxwalk<60||minrate||nofull||beginner?'<i></i>':''),'filters()','filter')}</div></div>
- <div id="results">${grid(filtered())}</div>`
+ <div id="results"></div>`
 }
 function filtered(){
  let a=jobs().filter(j=>(!filter||filter<=2&&j.d===filter-1||filter===3&&!j.exp||filter===4&&j.walk<=10||filter===5&&fits(j)&&j.walk<=s.limit)&&[j.shop,j.title,j.addr,j.desc].join('').includes(query.trim())&&j.walk<=maxwalk&&j.rate>=minrate&&(!nofull||!full(j))&&(!beginner||!j.exp))
@@ -78,7 +78,7 @@ function grid(a){return a.length?'<div class="grid">'+a.map(card).join('')+'</di
 function heart(j){return btn(icon('Heart',19),'fav('+j.id+')','heart '+(s.fav.includes(j.id)?'liked':''),s.fav.includes(j.id)?'取消收藏':'收藏')}
 function fav(id){let has=s.fav.includes(id);s.fav=has?s.fav.filter(x=>x!==id):s.fav.concat(id);save();render();toast(has?'已移出收藏夹':'已收藏，可在收藏夹查看')}
 function card(j){
- return `<article><div class="photo"><img src="${j.pic}.jpg" alt="${esc(j.shop)}" loading="${j.id<4?'eager':'lazy'}"><span class="tag">${j.st|| (full(j)?'可候补':j.exp?'经验优先':j.id===0?'急招 1 人':j.id===2?'当日结算':'新手友好')}</span>${heart(j)}</div>
+ return `<article><div class="photo"><img src="${j.pic}.jpg" alt="${esc(j.shop)}" loading="${j.id<4?'eager':'lazy'}"><span class="tag">${j.st|| (full(j)?'可候补':j.exp?'需经验':j.id===0&&j.cap-j.used===1?'急招 1 人':j.id===2?'当日结算':'新手友好')}</span>${heart(j)}</div>
  <div class="cardbody"><div class="row"><h3>${btn(esc(j.title),'detail('+j.id+')','stretched')}</h3><strong class="price"><b>¥</b>${j.rate}<small>/时</small></strong></div>
  <p>${esc(j.shop)}<em></em>${icon('Footprints',15)} 步行 ${j.walk} 分钟</p>
  <div class="row bottomline"><span>${icon('Clock3',16)}${when(j)}</span><b>约 ¥${pay(j)}</b></div></div></article>`
@@ -173,7 +173,7 @@ function act(id,action){
  let j=find(id)
  if(action===1){
  if(full(j)||conflict(j))return toast('名额已满或已有时间冲突')
- j.used++;j.st='已录用'
+ j.used++;if(full(j)&&j.alt==="等待回复")j.alt="已满，邀请结束";j.st='已录用'
  for(let o of jobs())if(overlap(j,o)&&['待确认','待补位','候补中'].includes(o.st))o.st='冲突已撤回'
  }else if(action===0){if(locked(j))j.used--;j.st='已取消'}
  else j.st=['','','未录用','已到岗','待结算','已结算','待补位'][action]
@@ -185,7 +185,7 @@ function merchant(){
  let priority=j=>['待确认','待结算','候补中','已取消','待补位','已录用','已到岗'].indexOf(j.st)+1||10
  items.sort((a,b)=>priority(a)-priority(b))
  return `<div class="row heading"><h2>周末用工</h2>${btn(icon('Plus')+'发布班次','publish()','yellow')}</div>
- <p>商家体验模式 · 代管各演示门店，切换学生端可报名。</p>
+ <p>商家体验模式 · 代管各演示门店，切换学生端可报名。</p><div class="row broker"><span>平台视角 · 这周补贴放在哪？</span>${btn('投入试算 '+icon('ArrowUpRight',16),'ops()','link')}</div><p></p>
  <div class="stats">${[['待确认',jobs().filter(j=>j.st==='待确认').length],['尚缺人数',jobs().reduce((t,j)=>t+j.cap-j.used,0)],['待结算',jobs().filter(j=>j.st==='待结算').length]].map(([x,n])=>'<div><small>'+x+'</small><strong>'+n+'</strong></div>').join('')}</div>
  <div class="seg">${['全部班次','待处理','未招满','我发布的'].map((x,i)=>btn(x,'shopTab='+i+';render()',shopTab===i?'dark':'')).join('')}</div>
  ${items.length?items.map(j=>`<section class="item"><div class="row"><b>${esc(j.shop)}</b><span class="status">${j.used}/${j.cap} 已确认</span></div>
@@ -195,7 +195,7 @@ function merchant(){
  ${j.used>(locked(j)?1:0)+(j.alt==='已补位'?1:0)?actions(btn('模拟一人临时退出','loss('+j.id+')','light')):''}</section>`).join(''):empty('这里暂时没有班次','发布新班次','publish()')}`
 }
 function loss(id){let j=find(id);j.used--;note(j.title+' · 有人退出，空出 1 个名额')}
-function backup(id){let j=find(id);if(full(j))return toast('已满员');if(j.alt){j.used++;j.alt='已补位';if(full(j)&&['待确认','待补位'].includes(j.st))j.st='候补中'}else j.alt='等待回复';note(j.title+' · 陈同学'+j.alt)}
+function backup(id){let j=find(id);if(full(j))return toast('已满员');if(j.alt==="等待回复"){j.used++;j.alt='已补位';if(full(j)&&['待确认','待补位'].includes(j.st))j.st='候补中'}else j.alt='等待回复';note(j.title+' · 陈同学'+j.alt)}
 function publish(){
  modal('发布周末班次',`<form onsubmit="createJob(event)" oninput="budget()">
  <div class="two"><label>店名<input required name="shop" maxlength="16" value="梧桐书屋"></label><label>岗位<input required name="title" maxlength="12" value="图书整理员"></label></div>
@@ -234,4 +234,30 @@ function guide(){modal('怎样体验周末搭班？',`<h3>把岗位拆成一班�
  <h3>试一次临时缺人</h3><p>在商家端找到山野咖啡，邀请陈同学候补，再模拟他接受。也可以报名已满的音乐节，在商家端模拟有人退出，邀请自己补位，再回学生端接受。</p>
  <small>体验版只在当前浏览器演示，无真实招聘、付款或外部消息。步行时间为示例值，图片来自 Unsplash。</small>`)}
 render()
+
+const samples=[[500,10,4,10,2,20,32],[100,3,0,10,2,20,25]]
+let mode=1
+function ops(i=mode){
+ mode=i
+ let vals=s.ops?.[i]||samples[i]
+ modal('平台投入试算',`<small>假设数据 · 按每周 40 个待补工位试算，不影响演示订单</small>
+ <div class="seg">${['推广期','常态期'].map((x,n)=>btn(x,'ops('+n+')',n===mode?'dark':'')).join('')}</div>
+ <div class="hint">${mode?'只补临近开班还缺人的工位。先看减掉补贴后，学生和商家还愿不愿意回来。':'先让第一批学生和门店愿意试一次。只奖励首个完成的工位，报名不发钱。'}</div>
+ <div id="estimate"></div>
+ <form id="trial" oninput="calc()" onsubmit="event.preventDefault();saveOps()"><div class="two">${['每周预算（元）','学生每班奖励','门店每班减免','每班服务费','每班履约成本','无活动完工数','有活动完工数'].map((x,n)=>`<label>${x}<input type="number" required min="0" max="${n>4?40:99999}" value="${vals[n]}"></label>`).join('')}</div>
+ <small>一人完成一个班记一次。增量为同等规模下活动组和对照组的差；实际应按相似商圈、时段做对照。改变奖励不会自动假设完工数上升。</small>
+ <div class="actions">${btn('恢复示例','restoreOps()','light')}<button class="yellow">保存本机参数</button></div></form>`)
+ calc()
+}
+function trial(){return $$('#trial input').map(x=>+x.value)}
+function calc(){
+ let [budget,reward,cut,fee,cost,old,now]=trial(),n=now-old,unit=reward+cut,out=now*unit,margin=now*(fee-cost)-out,delta=margin-old*(fee-cost)
+ let err=!$('#trial').checkValidity()?'检查输入，完工数需在 0–40 之间。':cut>fee?'门店减免超过服务费，请降低减免。':''
+ let msg=out>budget?'超出预算 ¥'+(out-budget)+'，最多补 '+Math.floor(budget/unit)+' 个工位。':n<=0?'没有新增完工，建议暂停活动。':delta<0?'比不做活动少赚 ¥'+(-delta)+'。后续复用至少要赚回这笔钱。':'相比不做活动，多贡献 ¥'+delta+'。'
+ $('#estimate').innerHTML=err?'<p>'+err+'</p>':row('补贴支出 / 周预算','¥'+out+' / ¥'+budget)+row('每多完成一班的补贴',n>0?'¥'+num(out/n):'无正增量')+row('扣补贴和履约成本后','¥'+margin)+'<p class="status">'+msg+'</p>'
+ return !err&&out<=budget
+}
+function saveOps(){if(!calc())return toast('请先解决预算或费率问题');s.ops??={};s.ops[mode]=trial();save();hide();toast('已保存本机试算参数')}
+function restoreOps(){if(s.ops)delete s.ops[mode];save();ops()}
+
 
