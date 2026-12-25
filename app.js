@@ -51,13 +51,13 @@ function render(){
  $('header').innerHTML=`<div class="wrap bar">${btn(logo+'周末搭班','go(0)','logo')}<nav>${(page===3?['商家工作台']:nav).map((x,i)=>btn(x+(i===1&&jobs().some(active)?'<i></i>':''),'go('+(page===3?3:i)+')',page===i||page===3?'current':'')).join('')}</nav>
  <div class="tools">${btn(icon(page===3?'UserRound':'Store')+(page===3?'学生端':'商家端')+icon('ArrowLeftRight',14),page===3?'go(0)':'go(3)','role')}${btn(icon('Bell',21)+(s.notes.length>s.read?'<i></i>':''),'messages()','bell','消息')}${btn(esc(s.name.slice(-1)),'profile()','avatar','个人设置')}</div></div>`
  $('main').innerHTML=page===0?home():page===3?merchant():mine();if(page===0)results()
- $('footer').innerHTML=`<div class="wrap row"><small>周末搭班 · 大学城体验版　商户与班次均为模拟，仅保存在本机</small><div>${btn('平台试算','ops()')}${btn('使用说明','guide()')}${btn('重置体验','resetAsk()')}</div></div>`
+ $('footer').innerHTML=`<div class="wrap row"><small>周末搭班 · 大学城体验版　商户与班次均为模拟，仅保存在本机</small><div>${btn('设计思考','research()')}${btn('平台试算','ops()')}${btn('使用说明','guide()')}${btn('重置体验','resetAsk()')}</div></div>`
 }
 const windowText=()=>s.windows.map((w,i)=>w?day[i]+' '+time(w[0])+'–'+time(w[1]):'').filter(Boolean).join(' / ')
 function home(){
  return `<section class="hero"><div class="eyebrow">${icon('MapPin',17)}大学城 · 东校区 <em></em> ${dates[0]} — ${dates[1]}</div>
  <h1><span>这个周末，</span>想赚多少？</h1>
- <div class="planbar">${btn('目标 <strong>¥ '+s.goal+'</strong>'+icon('Pencil',15),'prefs()','money')}${btn(icon('CalendarDays')+ (s.windows.every(Boolean)?'周六、周日':s.windows[0]?'周六':'周日')+icon('ChevronDown',15),'prefs()','dates')}${btn('帮我排班 '+icon('ArrowRight',19),'plans()','dark')}</div></section>
+ <div class="planbar">${btn('目标 <strong>¥ '+s.goal+'</strong>'+icon('Pencil',15),'prefs()','money')}${btn(icon('CalendarDays')+ (s.windows.every(Boolean)?'周六、周日':s.windows[0]?'周六':'周日')+icon('ChevronDown',15),'prefs()','dates')}${btn('帮我排班 '+icon('ArrowRight',19),'plans()','dark')}</div></section>${ribbon()}
  <div class="listhead row"><h2>附近的班次 <small id="count"></small></h2><label class="search">${icon('Search')}<input placeholder="搜索岗位、店名或地点" aria-label="搜索" value="${esc(query)}" oninput="query=this.value;results()"></label></div>
  <div class="row filters"><div id="tabs"></div><div class="sort">${icon('ArrowUpDown',16)}<select aria-label="排序" onchange="sort=+this.value;results()">${['综合排序','时薪最高','路程最短','总收入最高','最早开班'].map((v,i)=>`<option value="${i}" ${sort===i?'selected':''}>${v}</option>`).join('')}</select>${btn(icon('SlidersHorizontal',17)+'筛选'+(maxwalk<60||minrate||nofull||beginner?'<i></i>':''),'filters()','filter')}</div></div>
  <div id="results"></div>`
@@ -119,7 +119,7 @@ function prefs(){
 function setPrefs(e){
  e.preventDefault();let w=day.map((_,i)=>$('#d'+i).checked?[mins($('#start'+i).value),mins($('#end'+i).value)]:null)
  if(!w.some(Boolean)||w.some(x=>x&&x[1]<=x[0]))return toast('至少选一天，返校时间要晚于出发时间')
- s.goal=+$('#goal').value;s.windows=w;s.limit=+$('#limit').value;s.simple=$('#simple').checked;save();render();plans()
+ s.ready=true;s.goal=+$('#goal').value;s.windows=w;s.limit=+$('#limit').value;s.simple=$('#simple').checked;save();render();plans()
 }
 function solve(){
  let reserved=jobs().filter(active),base=total(jobs().filter(locked)),need=num(s.goal-base)
@@ -185,7 +185,7 @@ function merchant(){
  let priority=j=>['待确认','待结算','候补中','已取消','待补位','已录用','已到岗'].indexOf(j.st)+1||10
  items.sort((a,b)=>priority(a)-priority(b))
  return `<div class="row heading"><h2>周末用工</h2>${btn(icon('Plus')+'发布班次','publish()','yellow')}</div>
- <p>商家体验模式 · 代管各演示门店，切换学生端可报名。</p><div class="row broker"><span>平台视角 · 这周补贴放在哪？</span>${btn('投入试算 '+icon('ArrowUpRight',16),'ops()','link')}</div><p></p>
+ <div class="row replay"><b>烘焙店多排一个人，几点来？</b>${btn("看订单回放","evidence()","link")}</div><p>商家体验模式 · 代管各演示门店，切换学生端可报名。</p><div class="row broker"><span>平台视角 · 这周补贴放在哪？</span>${btn('投入试算 '+icon('ArrowUpRight',16),'ops()','link')}</div><p></p>
  <div class="stats">${[['待确认',jobs().filter(j=>j.st==='待确认').length],['尚缺人数',jobs().reduce((t,j)=>t+j.cap-j.used,0)],['待结算',jobs().filter(j=>j.st==='待结算').length]].map(([x,n])=>'<div><small>'+x+'</small><strong>'+n+'</strong></div>').join('')}</div>
  <div class="seg">${['全部班次','待处理','未招满','我发布的'].map((x,i)=>btn(x,'shopTab='+i+';render()',shopTab===i?'dark':'')).join('')}</div>
  ${items.length?items.map(j=>`<section class="item"><div class="row"><b>${esc(j.shop)}</b><span class="status">${j.used}/${j.cap} 已确认</span></div>
@@ -253,11 +253,29 @@ function trial(){return $$('#trial input').map(x=>+x.value)}
 function calc(){
  let [budget,reward,cut,fee,cost,old,now]=trial(),n=now-old,unit=reward+cut,out=now*unit,margin=now*(fee-cost)-out,delta=margin-old*(fee-cost)
  let err=!$('#trial').checkValidity()?'检查输入，完工数需在 0–40 之间。':cut>fee?'门店减免超过服务费，请降低减免。':''
- let msg=out>budget?'超出预算 ¥'+(out-budget)+'，最多补 '+Math.floor(budget/unit)+' 个工位。':n<=0?'没有新增完工，建议暂停活动。':delta<0?'比不做活动少赚 ¥'+(-delta)+'。后续复用至少要赚回这笔钱。':'相比不做活动，多贡献 ¥'+delta+'。'
- $('#estimate').innerHTML=err?'<p>'+err+'</p>':row('补贴支出 / 周预算','¥'+out+' / ¥'+budget)+row('每多完成一班的补贴',n>0?'¥'+num(out/n):'无正增量')+row('扣补贴和履约成本后','¥'+margin)+'<p class="status">'+msg+'</p>'
+ let msg=out>budget?'超出预算 ¥'+(out-budget)+'，最多补 '+Math.floor(budget/unit)+' 个工位。':n<=0?'没有新增完工，建议暂停活动。':delta<0?'按同样的单班贡献估算，只算活动额外带来的复用，不含原本就会完成的订单。':'相比不做活动，多贡献 ¥'+delta+'。'
+ $('#estimate').innerHTML=err?'<p>'+err+'</p>':row('补贴支出 / 周预算','¥'+out+' / ¥'+budget)+row('每多完成一班的补贴',n>0?'¥'+num(out/n):'无正增量')+row('扣补贴和履约成本后','¥'+margin)+row('相对不补贴的贡献变化',(delta<0?'−':'+')+'¥'+Math.abs(delta))+row('回本所需新增无补贴完工',delta>=0?'0 次':fee<=cost?'每班贡献非正':Math.ceil(-delta/(fee-cost))+' 次')+'<p class="status">'+msg+'</p>'
  return !err&&out<=budget
 }
 function saveOps(){if(!calc())return toast('请先解决预算或费率问题');s.ops??={};s.ops[mode]=trial();save();hide();toast('已保存本机试算参数')}
 function restoreOps(){if(s.ops)delete s.ops[mode];save();ops()}
 
 
+
+function research(){
+ modal('设计思考',`<small>周末搭班 · 产品研究</small>
+<h3>一、先做透一个大学城</h3><p>英国 Stint 为学生提供 2–4 小时短班。日本 Timee 上市申请材料显示，2024 财年第二季度招募人数同比增长 91%。其 2025 财年第二季度业绩说明会披露，核心劳动者贡献了 55% 的工作次数；全年报告第 57 页显示，第四季度工位填充率为 86%，截至当年 10 月，有评价的劳动者中 65% 曾在同一地点工作至少两次。海外数据不能直接外推国内，但值得验证一个判断：先让同一商圈的店主和学生反复合作，比跨城拉注册更有价值。</p><h3>二、让到岗比报名更重要</h3><p>学生怕落选，会多报几家；商家怕临时缺人，会多找备选。报名不占名额，录用才锁定含通勤的时间，冲突申请自动撤回。满员后学生自愿候补，有人退出，候补者接受邀请才算补齐。熟客也可能绕开平台，所以靠替补和结算记录留住交易。重点看实际完工率和门店四周内再发班率。</p><h3>三、同样想赚 200 元，值不值得多花 74 分钟？</h3><p>Demo 默认 16 个模拟班次，单程步行最多 20 分钟，每天至多两班、工作 8 小时。排除满员、赶不回校和相互冲突的安排后，枚举出 69 种组合。假设具备摄影经验，按时薪从高到低接到达标，摄影加花店赚 293 元，工作和往返共 478 分钟；选“达标最快”，摄影加书店赚 255 元，用 404 分钟。少赚 38 元换回 74 分钟，取舍交给学生。班间自由时间不计入耗时。</p><h3>四、补贴究竟买到了什么？</h3><p>推广期试首班奖励与首单减免，常态期只补难招时段。假设同样 40 个工位，完工从 20 增至 32，每次完工补 14 元，共花 448 元。每多完成一班实际花 37.33 元。每班扣除履约成本后若贡献 8 元，活动当期比不补贴少赚 352 元，还要额外带来 44 次无补贴完工才回本。实际应按相近商圈分组对照，跟踪后续四周，排除只是从邻店转移的订单。</p>
+ <details><summary>四种选择的代价 · 初始模拟数据</summary>
+ ${row('方案','预计收入 / 工作加通勤')}
+ ${row('时薪从高到低','¥293 / 478 分钟')}
+ ${row('达标最快','¥255 / 404 分钟')}
+ ${row('少走路','¥202 / 456 分钟')}
+ ${row('多赚钱','¥473 / 878 分钟')}
+ <p>少走路方案往返共 36 分钟，按时薪选要走 58 分钟。每天 08:00 至 21:00，班后先回学校。以上为固定算例，不读取你的申请。点下方排班可换条件重算。</p></details>
+ <details><summary>行业资料与口径</summary>
+ <p><a href="https://stint.co/en-gb/for-stinters" target="_blank" rel="noopener">Stint 学生端</a> · 短班时长</p>
+ <p><a href="https://finance-frontend-pc-dist.west.edge.storage-yahoo.jp/disclosure/20240621/20240621534259.pdf" target="_blank" rel="noopener">Timee 上市申报材料</a> · 招募人数不同于实际到岗人数</p>
+ <p><a href="https://minkabu.jp/news/4264960" target="_blank" rel="noopener">Timee 2025 财年第二季度业绩说明会</a> · 当季平台费率 29.1%，不等于利润率，也不作为本项目定价。</p>
+ <p><a href="https://post.tokyoipo.com/tdnet/20251211/202512111530/20251211518014/140120251211518014.pdf#page=57" target="_blank" rel="noopener">Timee 2025 财年业绩，第 57 页</a> · 第四季度无通知缺勤约占已填工位的 0.4%，不含提前取消；重复工作比例并非四周留存。</p></details>
+ ${actions(btn('按我的条件排班','plans()','light'),btn('试算回本次数','ops(0)','yellow'))}`)
+}
