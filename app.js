@@ -45,12 +45,12 @@ dialog.onclick=e=>{if(e.target===dialog){let r=dialog.getBoundingClientRect();if
 function update(msg){save();hide();render();if(msg)toast(msg)}
 function note(msg){s.notes.unshift(msg);update(msg)}
 function go(p){page=p;hide();render();window.scrollTo(0,0)}
-const nav=['找兼职','我的班次','收藏夹']
+const nav=['找兼职','我的班次','收藏夹','调度演示']
 const logo='<svg width="37" height="37" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="13" fill="#ffda36"/><path d="M23 5 8 23h10l-2 12 16-19H21z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="currentColor"/></svg>'
 function render(){
- $('header').innerHTML=`<div class="wrap bar">${btn(logo+'周末搭班','go(0)','logo')}<nav>${(page===3?['商家工作台']:nav).map((x,i)=>btn(x+(i===1&&jobs().some(active)?'<i></i>':''),'go('+(page===3?3:i)+')',page===i||page===3?'current':'')).join('')}</nav>
+ $('header').innerHTML=`<div class="wrap bar">${btn(logo+'周末搭班','go(0)','logo')}<nav>${(page===3?['商家工作台']:nav).map((x,i)=>btn(x+(i===1&&jobs().some(active)?'<i></i>':''),'go('+(page===3?3:i===3?4:i)+')',page===(i===3?4:i)||page===3?'current':'')).join('')}</nav>
  <div class="tools">${btn(icon(page===3?'UserRound':'Store')+(page===3?'学生端':'商家端')+icon('ArrowLeftRight',14),page===3?'go(0)':'go(3)','role')}${btn(icon('Bell',21)+(s.notes.length>s.read?'<i></i>':''),'messages()','bell','消息')}${btn(esc(s.name.slice(-1)),'profile()','avatar','个人设置')}</div></div>`
- $('main').innerHTML=page===0?home():page===3?merchant():mine();if(page===0)results()
+ $('main').innerHTML=page===0?home():page===3?merchant():page===4?lab():mine();if(page===0)results();if(page===4)drawLab()
  $('footer').innerHTML=`<div class="wrap row"><small>周末搭班 · 大学城体验版　商户与班次均为模拟，仅保存在本机</small><div>${btn('设计思考','research()')}${btn('平台试算','ops()')}${btn('使用说明','guide()')}${btn('重置体验','resetAsk()')}</div></div>`
 }
 const windowText=()=>s.windows.map((w,i)=>w?day[i]+' '+time(w[0])+'–'+time(w[1]):'').filter(Boolean).join(' / ')
@@ -151,7 +151,7 @@ function plans(){
  if(reserved.length)out+='<p>已确认 ¥'+base+'；待确认的班次只留时间，不计入收入。</p>'
  if(best){
  out+=`<div class="summary"><small>若全部录用，本周末预计</small><strong>¥${num(base+best.gross)}</strong><b>${base+best.gross>=s.goal?'已覆盖目标':'最接近目标，还差 ¥'+num(s.goal-base-best.gross)}</b><p>新增 ${best.path.length} 班 · 含往返 ${num(best.cost/60)} 小时 · 步行 ${best.walk} 分钟</p></div>`
- out+=best.path.map(j=>mini(j)+`<small>${esc(j.shop)} · ${time(j.b-j.walk)} 出发，${time(j.e+j.walk)} 回校 · ${j.exp?'需经验':'新手可做'}</small>`).join('')
+ out+=timeline(best,opts.length);out+=best.path.map(j=>mini(j)+`<small>${esc(j.shop)} · ${time(j.b-j.walk)} 出发，${time(j.e+j.walk)} 回校 · ${j.exp?'需经验':'新手可做'}</small>`).join('')
  out+='<p>'+['达到目标后，选工作加走路总耗时最少的组合。','先尽量达标，再选来回步行最少的组合。','在可选的班次中，选预计总收入最高的组合。'][planTab]+'</p>'
  }else out+='<h3>没有可以新增的班次</h3><p>试试放宽出发、返校时间或步行上限。也可以到「我的班次」查看待确认申请。</p>'
  out+=`<details><summary>为什么这样排？共 ${opts.length} 种可行组合</summary><p>每班按往返学校预留时间。每天合计最多两班、工作 8 小时。依次排除：满员或补位中 ${reasons[0]}，不在空档 ${reasons[1]}，路太远 ${reasons[2]}，需经验 ${reasons[3]}，已占用 ${reasons[4]}。</p></details>`
