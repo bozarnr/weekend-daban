@@ -37,27 +37,27 @@ let timer
 function toast(msg){clearTimeout(timer);let t=$('#toast');(dialog.open?dialog:document.body).append(t);t.textContent=msg;t.classList.add('show');timer=setTimeout(()=>t.classList.remove('show'),2600)}
 const dialog=$('dialog')
 function hide(){if($('#toast'))document.body.append($('#toast'));dialog.close()}
-function modal(title,body,wide=false){
+function modal(title,body,wide=false){if(clockId){stopClock();if($(".play"))$(".play").textContent="▶ 播放全天"}
  if($('#toast'))document.body.append($('#toast'));dialog.className=wide?'wide':'';dialog.innerHTML=`<div class="mh row"><h2>${title}</h2>${btn(icon('X',21),'hide()','round','关闭')}</div><div class="mb">${body}</div>`
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
 dialog.onclick=e=>{if(e.target===dialog){let r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()}}
 function update(msg){save();hide();render();if(msg)toast(msg)}
 function note(msg){s.notes.unshift(msg);update(msg)}
-function go(p){page=p;hide();render();window.scrollTo(0,0)}
+function go(p){stopClock();page=p;hide();render();window.scrollTo(0,0)}
 const nav=['找兼职','我的班次','收藏夹','调度演示']
 const logo='<svg width="37" height="37" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="13" fill="#ffda36"/><path d="M23 5 8 23h10l-2 12 16-19H21z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="currentColor"/></svg>'
 function render(){
  $('header').innerHTML=`<div class="wrap bar">${btn(logo+'周末搭班','go(0)','logo')}<nav>${(page===3?['商家工作台']:nav).map((x,i)=>btn(x+(i===1&&jobs().some(active)?'<i></i>':''),'go('+(page===3?3:i===3?4:i)+')',page===(i===3?4:i)||page===3?'current':'')).join('')}</nav>
  <div class="tools">${btn(icon(page===3?'UserRound':'Store')+(page===3?'学生端':'商家端')+icon('ArrowLeftRight',14),page===3?'go(0)':'go(3)','role')}${btn(icon('Bell',21)+(s.notes.length>s.read?'<i></i>':''),'messages()','bell','消息')}${btn(esc(s.name.slice(-1)),'profile()','avatar','个人设置')}</div></div>`
- $('main').innerHTML=page===0?home():page===3?merchant():page===4?lab():mine();if(page===0)results();if(page===4)drawLab()
+ $('main').innerHTML=page===0?home():page===3?merchant():page===4?studio():mine();if(page===0)results();if(page===4)screenMode===1?drawLab():paint()
  $('footer').innerHTML=`<div class="wrap row"><small>周末搭班 · 大学城体验版　商户与班次均为模拟，仅保存在本机</small><div>${btn('设计思考','research()')}${btn('平台试算','ops()')}${btn('使用说明','guide()')}${btn('重置体验','resetAsk()')}</div></div>`
 }
 const windowText=()=>s.windows.map((w,i)=>w?day[i]+' '+time(w[0])+'–'+time(w[1]):'').filter(Boolean).join(' / ')
 function home(){
  return `<section class="hero"><div class="eyebrow">${icon('MapPin',17)}大学城 · 东校区 <em></em> ${dates[0]} — ${dates[1]}</div>
  <h1><span>这个周末，</span>想赚多少？</h1>
- <div class="planbar">${btn('目标 <strong>¥ '+s.goal+'</strong>'+icon('Pencil',15),'prefs()','money')}${btn(icon('CalendarDays')+ (s.windows.every(Boolean)?'周六、周日':s.windows[0]?'周六':'周日')+icon('ChevronDown',15),'prefs()','dates')}${btn('帮我排班 '+icon('ArrowRight',19),'plans()','dark')}</div></section>${ribbon()}
+ <div class="planbar">${btn('目标 <strong>¥ '+s.goal+'</strong>'+icon('Pencil',15),'prefs()','money')}${btn(icon('CalendarDays')+ (s.windows.every(Boolean)?'周六、周日':s.windows[0]?'周六':'周日')+icon('ChevronDown',15),'prefs()','dates')}${btn('帮我排班 '+icon('ArrowRight',19),'plans()','dark')}</div>${btn("看商圈调度 "+icon("ArrowUpRight",15),"switchLab(0)","tour")}</section>${ribbon()}
  <div class="listhead row"><h2>附近的班次 <small id="count"></small></h2><label class="search">${icon('Search')}<input placeholder="搜索岗位、店名或地点" aria-label="搜索" value="${esc(query)}" oninput="query=this.value;results()"></label></div>
  <div class="row filters"><div id="tabs"></div><div class="sort">${icon('ArrowUpDown',16)}<select aria-label="排序" onchange="sort=+this.value;results()">${['综合排序','时薪最高','路程最短','总收入最高','最早开班'].map((v,i)=>`<option value="${i}" ${sort===i?'selected':''}>${v}</option>`).join('')}</select>${btn(icon('SlidersHorizontal',17)+'筛选'+(maxwalk<60||minrate||nofull||beginner?'<i></i>':''),'filters()','filter')}</div></div>
  <div id="results"></div>`
@@ -147,10 +147,10 @@ function solve(){
 function plans(){
  let {opts,reasons,base,reserved}=solve(),best=opts[0]
  let out=`<div class="row"><b>目标 ¥${s.goal} · 单程 ≤ ${s.limit} 分钟</b>${btn('改条件 '+icon('Pencil',14),'prefs()','link')}</div>
- <p>${windowText()}</p><div class="seg">${['达标最快','少走路','多赚钱'].map((x,i)=>btn(x,'planTab='+i+';plans()',planTab===i?'dark':'')).join('')}</div>`
+ <p>${windowText()}</p>${choices(opts,base)}`
  if(reserved.length)out+='<p>已确认 ¥'+base+'；待确认的班次只留时间，不计入收入。</p>'
  if(best){
- out+=`<div class="summary"><small>若全部录用，本周末预计</small><strong>¥${num(base+best.gross)}</strong><b>${base+best.gross>=s.goal?'已覆盖目标':'最接近目标，还差 ¥'+num(s.goal-base-best.gross)}</b><p>新增 ${best.path.length} 班 · 含往返 ${num(best.cost/60)} 小时 · 步行 ${best.walk} 分钟</p></div>`
+ out+=`<div class="summary"><small>若全部录用，本周末预计</small><strong>¥${num(base+best.gross)}</strong><b>${base+best.gross>=s.goal?'已覆盖目标':'最接近目标，还差 ¥'+num(s.goal-base-best.gross)}</b><p>新增 ${best.path.length} 班 · 含往返 ${Math.floor(best.cost/60)} 小时 ${best.cost%60} 分 · 步行 ${best.walk} 分钟</p></div>`
  out+=timeline(best,opts.length);out+=best.path.map(j=>mini(j)+`<small>${esc(j.shop)} · ${time(j.b-j.walk)} 出发，${time(j.e+j.walk)} 回校 · ${j.exp?'需经验':'新手可做'}</small>`).join('')
  out+='<p>'+['达到目标后，选工作加走路总耗时最少的组合。','先尽量达标，再选来回步行最少的组合。','在可选的班次中，选预计总收入最高的组合。'][planTab]+'</p>'
  }else out+='<h3>没有可以新增的班次</h3><p>试试放宽出发、返校时间或步行上限。也可以到「我的班次」查看待确认申请。</p>'
@@ -279,3 +279,4 @@ function research(){
  <p><a href="https://post.tokyoipo.com/tdnet/20251211/202512111530/20251211518014/140120251211518014.pdf#page=57" target="_blank" rel="noopener">Timee 2025 财年业绩，第 57 页</a> · 第四季度无通知缺勤约占已填工位的 0.4%，不含提前取消；重复工作比例并非四周留存。</p></details>
  ${actions(btn('按我的条件排班','plans()','light'),btn('试算回本次数','ops(0)','yellow'))}`)
 }
+
